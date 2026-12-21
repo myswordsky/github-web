@@ -78,6 +78,7 @@
   /* ===== 主视觉 ===== */
   main { flex: 1; max-width: 1040px; width: 100%; margin: 0 auto; padding: 28px 24px 64px; }
   .hero {
+    margin-top: 28px;
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 24px;
@@ -161,7 +162,7 @@
   .card .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
 
   /* ===== 图片文字识别 ===== */
-  .ocr { margin-top: 32px; scroll-margin-top: 16px; }
+  .ocr { scroll-margin-top: 16px; }
   .section-head { text-align: center; margin-bottom: 18px; }
   .section-head h2 { font-size: 22px; display: inline-flex; align-items: center; gap: 10px; }
   .section-head .tag {
@@ -258,39 +259,6 @@
 </header>
 
 <main>
-  <!-- ===== 主视觉 ===== -->
-  <section class="hero">
-    <div class="badge"><span class="pulse"></span>已部署到 GitHub Pages</div>
-    <h1>Hello, <span class="accent">GitHub Pages</span> 👋</h1>
-    <p class="subtitle">
-      一个托管在 GitHub Pages 上的纯静态单文件页面，无需任何构建工具；内置浏览器端图片文字识别（OCR），上传图片即可提取文字。
-    </p>
-    <div class="actions">
-      <a class="btn btn-primary" href="#ocr">试试图片识字</a>
-      <a class="btn btn-ghost" href="https://github.com/myswordsky/github-web" target="_blank" rel="noopener">查看源码</a>
-    </div>
-  </section>
-
-  <!-- ===== 信息卡片 ===== -->
-  <section class="cards" id="info">
-    <article class="card">
-      <div class="icon">⚡</div>
-      <h2>轻量单文件</h2>
-      <p>只有一个 <span class="mono">index.html</span>，样式与脚本全部内联，加载迅速。</p>
-    </article>
-    <article class="card">
-      <div class="icon">🕒</div>
-      <h2>当前时间</h2>
-      <p id="clock" class="mono">--:--:--</p>
-      <p id="date">----</p>
-    </article>
-    <article class="card">
-      <div class="icon">🔗</div>
-      <h2>访问地址</h2>
-      <p class="mono" id="siteUrl">myswordsky.github.io/github-web</p>
-    </article>
-  </section>
-
   <!-- ===== 图片文字识别 ===== -->
   <section class="ocr" id="ocr">
     <div class="section-head">
@@ -344,6 +312,39 @@
     </div>
 
     <p class="ocr-tip">💡 识别引擎与语言包约 8MB，优先从国内镜像高速加载并写入浏览器缓存（之后再次使用无需下载）；识别全程在浏览器本地完成，图片不会上传。</p>
+  </section>
+
+  <!-- ===== 主视觉 ===== -->
+  <section class="hero">
+    <div class="badge"><span class="pulse"></span>已部署到 GitHub Pages</div>
+    <h1>Hello, <span class="accent">GitHub Pages</span> 👋</h1>
+    <p class="subtitle">
+      一个托管在 GitHub Pages 上的纯静态单文件页面，无需任何构建工具；内置浏览器端图片文字识别（OCR），上传图片即可提取文字。
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="#ocr">试试图片识字</a>
+      <a class="btn btn-ghost" href="https://github.com/myswordsky/github-web" target="_blank" rel="noopener">查看源码</a>
+    </div>
+  </section>
+
+  <!-- ===== 信息卡片 ===== -->
+  <section class="cards" id="info">
+    <article class="card">
+      <div class="icon">⚡</div>
+      <h2>轻量单文件</h2>
+      <p>只有一个 <span class="mono">index.html</span>，样式与脚本全部内联，加载迅速。</p>
+    </article>
+    <article class="card">
+      <div class="icon">🕒</div>
+      <h2>当前时间</h2>
+      <p id="clock" class="mono">--:--:--</p>
+      <p id="date">----</p>
+    </article>
+    <article class="card">
+      <div class="icon">🔗</div>
+      <h2>访问地址</h2>
+      <p class="mono" id="siteUrl">myswordsky.github.io/github-web</p>
+    </article>
   </section>
 </main>
 
