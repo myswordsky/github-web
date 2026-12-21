@@ -230,6 +230,41 @@
   .ocr-controls .btn-sm, .ocr-result-bar .btn-sm { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
   .ocr-tip { margin-top: 14px; text-align: center; font-size: 12.5px; color: var(--muted); line-height: 1.7; }
 
+  /* ===== 我的笔记 ===== */
+  .notes { margin-top: 32px; scroll-margin-top: 16px; }
+  .notes-grid { display: grid; grid-template-columns: 300px 1fr; gap: 18px; }
+  .note-toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+  .note-toolbar .btn { padding: 8px 14px; font-size: 13px; border-radius: 10px; white-space: nowrap; }
+  .note-search {
+    flex: 1; min-width: 0;
+    background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    border-radius: 10px; padding: 8px 10px; font-size: 13px; font-family: inherit;
+  }
+  .note-search:focus { outline: none; border-color: var(--brand); }
+  .note-list { list-style: none; flex: 1; overflow-y: auto; max-height: 360px; display: flex; flex-direction: column; gap: 8px; }
+  .note-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
+  .note-item:hover { border-color: var(--brand); }
+  .note-item.active { border-color: var(--brand); background: var(--brand-soft); }
+  .note-item .t { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note-item .p { margin-top: 4px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note-item .d { margin-top: 4px; font-size: 11.5px; color: var(--muted); opacity: .8; }
+  .note-empty { color: var(--muted); font-size: 13px; line-height: 1.7; padding: 12px 2px; }
+  .note-empty[hidden] { display: none; }
+  .note-title {
+    width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    border-radius: 10px; padding: 10px 12px; font-size: 15px; font-weight: 600; font-family: inherit;
+  }
+  .note-title:focus, .note-content:focus { outline: none; border-color: var(--brand); }
+  .note-content {
+    margin-top: 10px; width: 100%; min-height: 220px; flex: 1; resize: vertical;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text);
+    padding: 12px 14px; font-size: 14px; line-height: 1.8; font-family: inherit;
+  }
+  .note-title::placeholder, .note-content::placeholder, .note-search::placeholder { color: var(--muted); opacity: .7; }
+  .note-title:disabled, .note-content:disabled { opacity: .6; cursor: not-allowed; }
+  .note-actions { display: flex; gap: 8px; flex-wrap: nowrap; flex-shrink: 0; }
+  .note-backup { margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
   /* ===== 页脚 ===== */
   footer {
     text-align: center;
@@ -243,6 +278,8 @@
     .hero { padding: 40px 22px; border-radius: 20px; }
     .cards { grid-template-columns: 1fr; }
     .ocr-grid { grid-template-columns: 1fr; }
+    .notes-grid { grid-template-columns: 1fr; }
+    .note-list { max-height: 220px; }
     .nav-link { display: none; }
   }
 </style>
@@ -254,6 +291,7 @@
   <div class="brand"><span class="dot"></span>github-web</div>
   <div class="nav-right">
     <a class="nav-link" href="#ocr">图片识字</a>
+    <a class="nav-link" href="#notes">笔记</a>
     <button class="theme-btn" id="themeBtn" type="button">🌙 深色</button>
   </div>
 </header>
@@ -306,12 +344,55 @@
         <textarea id="ocrResult" class="ocr-result" spellcheck="false" placeholder="识别结果会显示在这里，可直接编辑…"></textarea>
         <div class="ocr-result-bar">
           <span class="ocr-info" id="ocrInfo">字数 0</span>
-          <button class="btn btn-ghost btn-sm" id="ocrCopy" type="button" disabled>复制文本</button>
+          <div class="note-actions">
+            <button class="btn btn-ghost btn-sm" id="ocrToNote" type="button" disabled>存为笔记</button>
+            <button class="btn btn-ghost btn-sm" id="ocrCopy" type="button" disabled>复制文本</button>
+          </div>
         </div>
       </div>
     </div>
 
     <p class="ocr-tip">💡 识别引擎与语言包约 8MB，优先从国内镜像高速加载并写入浏览器缓存（之后再次使用无需下载）；识别全程在浏览器本地完成，图片不会上传。</p>
+  </section>
+
+  <!-- ===== 我的笔记 ===== -->
+  <section class="notes" id="notes">
+    <div class="section-head">
+      <h2>我的笔记 <span class="tag">本地保存</span></h2>
+      <p>随手记录，内容自动保存在当前浏览器本地，不会上传到任何服务器；换设备或清理浏览器数据前可先「导出备份」。</p>
+    </div>
+
+    <div class="notes-grid">
+      <!-- 左：笔记列表 -->
+      <div class="panel">
+        <div class="note-toolbar">
+          <button class="btn btn-primary" id="noteNew" type="button">＋ 新建笔记</button>
+          <input class="note-search" id="noteSearch" type="search" placeholder="搜索笔记…" aria-label="搜索笔记">
+        </div>
+        <ul class="note-list" id="noteList"></ul>
+        <p class="note-empty" id="noteEmpty">还没有笔记，点击「新建笔记」，或在上面识别图片后点「存为笔记」。</p>
+      </div>
+
+      <!-- 右：编辑区 -->
+      <div class="panel">
+        <input class="note-title" id="noteTitle" type="text" placeholder="笔记标题" maxlength="80" disabled>
+        <textarea class="note-content" id="noteContent" placeholder="在这里写下内容，修改会自动保存…" spellcheck="false" disabled></textarea>
+        <div class="ocr-result-bar">
+          <span class="ocr-info" id="noteMeta">未选择笔记</span>
+          <div class="note-actions">
+            <button class="btn btn-ghost btn-sm" id="noteCopy" type="button" disabled>复制</button>
+            <button class="btn btn-ghost btn-sm" id="noteDelete" type="button" disabled>删除</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note-backup">
+      <button class="btn btn-ghost btn-sm" id="notesExportAll" type="button">导出全部备份（JSON）</button>
+      <button class="btn btn-ghost btn-sm" id="notesImportBtn" type="button">导入备份</button>
+      <input type="file" id="notesImportFile" accept=".json,application/json" hidden>
+      <span class="ocr-info" id="notesCount"></span>
+    </div>
   </section>
 
   <!-- ===== 主视觉 ===== -->
@@ -395,6 +476,240 @@
   // ===== 年份 =====
   document.getElementById('year').textContent = new Date().getFullYear();
 
+  // ===== 我的笔记（localStorage 本地存储，自动保存） =====
+  window.GWNotes = (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var STORE_KEY = 'gh-web-notes-v1';
+    var listEl = $('noteList'), emptyEl = $('noteEmpty');
+    var titleEl = $('noteTitle'), contentEl = $('noteContent');
+    var metaEl = $('noteMeta'), countEl = $('notesCount'), searchEl = $('noteSearch');
+    var newBtn = $('noteNew'), delBtn = $('noteDelete'), copyBtn = $('noteCopy');
+    var exportAllBtn = $('notesExportAll'), importBtn = $('notesImportBtn'), importFile = $('notesImportFile');
+    if (!listEl) return { add: function () { return null; } };
+
+    var state = { notes: [], currentId: null, saveTimer: null, keyword: '' };
+
+    function now() { return Date.now(); }
+    function uid() { return 'n' + now().toString(36) + Math.random().toString(36).slice(2, 7); }
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    function fmtTime(ts) {
+      var d = new Date(ts);
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    function load() {
+      try {
+        var raw = localStorage.getItem(STORE_KEY);
+        var arr = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(arr)) arr = [];
+        state.notes = arr.filter(function (n) { return n && typeof n === 'object' && typeof n.id === 'string'; }).map(function (n) {
+          return { id: n.id, title: String(n.title || ''), content: String(n.content || ''), updatedAt: +n.updatedAt || now() };
+        });
+      } catch (e) { state.notes = []; }
+    }
+
+    function persist() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state.notes)); return true; }
+      catch (e) { console.warn('[notes] 保存失败', e); return false; }
+    }
+
+    function current() {
+      for (var i = 0; i < state.notes.length; i++) if (state.notes[i].id === state.currentId) return state.notes[i];
+      return null;
+    }
+
+    function sorted() {
+      return state.notes.slice().sort(function (a, b) { return b.updatedAt - a.updatedAt; });
+    }
+
+    function renderList() {
+      var kw = state.keyword.trim().toLowerCase();
+      var items = sorted().filter(function (n) {
+        if (!kw) return true;
+        return (n.title + '\n' + n.content).toLowerCase().indexOf(kw) >= 0;
+      });
+      listEl.innerHTML = '';
+      items.forEach(function (n) {
+        var li = document.createElement('li');
+        li.className = 'note-item' + (n.id === state.currentId ? ' active' : '');
+        var t = document.createElement('div'); t.className = 't'; t.textContent = n.title || '（无标题）';
+        var p = document.createElement('div'); p.className = 'p'; p.textContent = n.content.replace(/\s+/g, ' ').trim() || '（空）';
+        var d = document.createElement('div'); d.className = 'd'; d.textContent = fmtTime(n.updatedAt);
+        li.appendChild(t); li.appendChild(p); li.appendChild(d);
+        li.addEventListener('click', function () { select(n.id); });
+        listEl.appendChild(li);
+      });
+      var hasAny = state.notes.length > 0;
+      emptyEl.hidden = items.length > 0;
+      if (items.length === 0) emptyEl.textContent = hasAny ? '没有匹配的笔记' : '还没有笔记，点击「新建笔记」，或在上面识别图片后点「存为笔记」。';
+      countEl.textContent = hasAny ? '共 ' + state.notes.length + ' 条笔记' : '';
+    }
+
+    function syncEditor() {
+      var n = current();
+      var has = !!n;
+      titleEl.disabled = contentEl.disabled = delBtn.disabled = copyBtn.disabled = !has;
+      if (has) {
+        titleEl.value = n.title;
+        contentEl.value = n.content;
+        metaEl.textContent = '已保存 · ' + fmtTime(n.updatedAt);
+      } else {
+        titleEl.value = '';
+        contentEl.value = '';
+        metaEl.textContent = '未选择笔记';
+      }
+    }
+
+    function select(id) {
+      flushSave();
+      state.currentId = id;
+      syncEditor();
+      renderList();
+    }
+
+    function saveCurrent() {
+      var n = current();
+      if (!n) return;
+      n.title = titleEl.value;
+      n.content = contentEl.value;
+      n.updatedAt = now();
+      var ok = persist();
+      metaEl.textContent = (ok ? '已保存 · ' : '保存失败 · ') + fmtTime(n.updatedAt);
+    }
+
+    function scheduleSave() {
+      clearTimeout(state.saveTimer);
+      metaEl.textContent = '编辑中…';
+      state.saveTimer = setTimeout(function () {
+        state.saveTimer = null;
+        saveCurrent();
+        renderList();
+      }, 400);
+    }
+
+    function flushSave() {
+      if (state.saveTimer) {
+        clearTimeout(state.saveTimer);
+        state.saveTimer = null;
+        saveCurrent();
+        renderList();
+      }
+    }
+
+    function addNote(title, content) {
+      flushSave();
+      var n = { id: uid(), title: String(title || '').slice(0, 80), content: String(content || ''), updatedAt: now() };
+      state.notes.push(n);
+      persist();
+      state.currentId = n.id;
+      syncEditor();
+      renderList();
+      return n;
+    }
+
+    function delCurrent() {
+      var n = current();
+      if (!n) return;
+      if (!window.confirm('确定删除这条笔记吗？')) return;
+      state.notes = state.notes.filter(function (x) { return x.id !== n.id; });
+      state.currentId = null;
+      persist();
+      syncEditor();
+      renderList();
+    }
+
+    function copyCurrent() {
+      var n = current();
+      if (!n) return;
+      var text = (n.title ? n.title + '\n\n' : '') + n.content;
+      var done = function () { copyBtn.textContent = '已复制 ✓'; setTimeout(function () { copyBtn.textContent = '复制'; }, 1500); };
+      var fallback = function () {
+        contentEl.focus();
+        contentEl.select();
+        try { if (document.execCommand('copy')) done(); } catch (e) {}
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+    }
+
+    function exportAll() {
+      flushSave();
+      var data = JSON.stringify({ app: 'github-web-notes', version: 1, exportedAt: new Date().toISOString(), notes: state.notes }, null, 2);
+      var blob = new Blob([data], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var d = new Date();
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'notes-backup-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      metaEl.textContent = '已导出 ' + state.notes.length + ' 条笔记的备份';
+    }
+
+    function importBackup() {
+      var f = importFile.files && importFile.files[0];
+      importFile.value = '';
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var obj = JSON.parse(reader.result);
+          var arr = Array.isArray(obj) ? obj : (obj && Array.isArray(obj.notes) ? obj.notes : null);
+          if (!arr) throw new Error('格式不正确');
+          flushSave();
+          var map = {};
+          state.notes.forEach(function (n) { map[n.id] = n; });
+          var count = 0;
+          arr.forEach(function (n) {
+            if (!n || typeof n !== 'object') return;
+            var item = {
+              id: (typeof n.id === 'string' && n.id) ? n.id : uid(),
+              title: String(n.title || '').slice(0, 80),
+              content: String(n.content || ''),
+              updatedAt: +n.updatedAt || now()
+            };
+            var old = map[item.id];
+            if (!old || item.updatedAt > old.updatedAt) map[item.id] = item;
+            count++;
+          });
+          state.notes = Object.keys(map).map(function (k) { return map[k]; });
+          persist();
+          state.currentId = null;
+          syncEditor();
+          renderList();
+          metaEl.textContent = '已导入 ' + count + ' 条笔记（按 id 合并，保留较新版本）';
+        } catch (e) {
+          metaEl.textContent = '导入失败：备份文件格式不正确';
+        }
+      };
+      reader.readAsText(f);
+    }
+
+    // --- 事件绑定 ---
+    newBtn.addEventListener('click', function () {
+      addNote('', '');
+      titleEl.focus();
+    });
+    titleEl.addEventListener('input', scheduleSave);
+    contentEl.addEventListener('input', scheduleSave);
+    delBtn.addEventListener('click', delCurrent);
+    copyBtn.addEventListener('click', copyCurrent);
+    searchEl.addEventListener('input', function () { state.keyword = searchEl.value; renderList(); });
+    exportAllBtn.addEventListener('click', exportAll);
+    importBtn.addEventListener('click', function () { importFile.click(); });
+    importFile.addEventListener('change', importBackup);
+    window.addEventListener('beforeunload', flushSave);
+
+    load();
+    renderList();
+    syncEditor();
+
+    return { add: addNote };
+  })();
+
   // ===== 图片文字识别（Tesseract.js · 浏览器本地 OCR） =====
   (function () {
     var $ = function (id) { return document.getElementById(id); };
@@ -402,7 +717,7 @@
     var previewImg = $('ocrPreview'), metaEl = $('ocrMeta');
     var langSel = $('ocrLang'), runBtn = $('ocrRun'), resetBtn = $('ocrReset');
     var statusBox = $('ocrStatus'), statusEl = $('ocrStatusText'), percentEl = $('ocrPercent'), barEl = $('ocrProgress');
-    var resultEl = $('ocrResult'), infoEl = $('ocrInfo'), copyBtn = $('ocrCopy');
+    var resultEl = $('ocrResult'), infoEl = $('ocrInfo'), copyBtn = $('ocrCopy'), toNoteBtn = $('ocrToNote');
     if (!dropzone) return;
 
     // ===== 资源来源 =====
@@ -681,6 +996,9 @@
     function updateInfo() {
       var n = resultEl.value.replace(/\s/g, '').length;
       infoEl.textContent = '字数 ' + n + (state.extra ? ' · ' + state.extra : '');
+      var hasText = !!resultEl.value.trim();
+      copyBtn.disabled = !hasText;
+      toNoteBtn.disabled = !hasText;
     }
 
     function setFile(file) {
@@ -731,6 +1049,7 @@
       runBtn.disabled = true;
       resetBtn.disabled = true;
       copyBtn.disabled = true;
+      toNoteBtn.disabled = true;
       langSel.disabled = true;
       setProgress(0, '准备中…');
 
@@ -822,10 +1141,27 @@
       }
     });
 
+    function saveToNote() {
+      var text = resultEl.value.trim();
+      if (!text) return;
+      var firstLine = (text.split('\n')[0] || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+      var d = new Date();
+      var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+      var title = firstLine || ('图片识别 ' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()));
+      if (window.GWNotes && window.GWNotes.add) {
+        window.GWNotes.add(title, text);
+        toNoteBtn.textContent = '已存入笔记 ✓';
+        setTimeout(function () { toNoteBtn.textContent = '存为笔记'; }, 1500);
+        var notesSec = document.getElementById('notes');
+        if (notesSec && notesSec.scrollIntoView) notesSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
     resultEl.addEventListener('input', updateInfo);
     runBtn.addEventListener('click', run);
     resetBtn.addEventListener('click', resetAll);
     copyBtn.addEventListener('click', copyResult);
+    toNoteBtn.addEventListener('click', saveToNote);
 
     // --- 预热触发：识别区进入视口 / 鼠标移到上传区 / 页面空闲时，提前在后台加载识别引擎 ---
     if ('IntersectionObserver' in window) {

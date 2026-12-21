@@ -11,6 +11,8 @@
 - 深浅色主题切换、实时时钟、响应式布局
 - **图片文字识别**：点击上传 / 拖拽 / `Ctrl + V` 粘贴截图，支持中英混合、中文、英文；基于 [Tesseract.js](https://github.com/naptha/tesseract.js) 在浏览器本地完成，图片不会上传到服务器
   - 加载加速：识别引擎（tesseract.js / core）优先从 npmmirror 国内镜像加载，语言包从 npmmirror 的 npm 包流式提取后写入浏览器 IndexedDB 缓存；全部失败时回退到同站点 `assets/ocr/`；打开页面后在后台预热
+  - 识别结果可一键「存为笔记」
+- **我的笔记**：位于 OCR 下方，支持新建 / 编辑（自动保存）/ 搜索 / 复制 / 删除多条笔记；数据保存在当前浏览器 `localStorage`（key `gh-web-notes-v1`），不上传服务器；支持导出 / 导入 JSON 备份（按 id 合并，保留较新版本）
 
 ## 目录结构
 
