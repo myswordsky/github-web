@@ -10,19 +10,25 @@
 - 单文件 `index.html`（内联 CSS / JS），无构建步骤
 - 深浅色主题切换、实时时钟、响应式布局
 - **图片文字识别**：点击上传 / 拖拽 / `Ctrl + V` 粘贴截图，支持中英混合、中文、英文；基于 [Tesseract.js](https://github.com/naptha/tesseract.js) 在浏览器本地完成，图片不会上传到服务器
+  - 识别引擎与语言包自托管在同站点的 `assets/ocr/` 下（同源加载，比公共 CDN 更快），打开页面后在后台提前预热，首次点击「开始识别」基本无需等待
 
 ## 目录结构
 
 ```
 github-web/
-├── index.html   # 单文件页面（内联 CSS / JS）
+├── index.html                   # 单文件页面（内联 CSS / JS）
+├── assets/ocr/                  # 自托管的 OCR 引擎与语言包（Tesseract.js 6.0.1 / core 6.1.2 / tessdata_fast）
+│   ├── tesseract.min.js
+│   ├── worker.min.js
+│   ├── core/                    # tesseract-core-simd-lstm.wasm.js、tesseract-core-lstm.wasm.js
+│   └── lang/                    # chi_sim.traineddata.gz、eng.traineddata.gz
 ├── README.md
-└── .gitignore   # 忽略本地密钥文件 key.txt
+└── .gitignore                   # 忽略本地密钥文件 key.txt
 ```
 
 ## 本地预览
 
-直接用浏览器打开 `index.html` 即可。
+直接用浏览器打开 `index.html` 即可（`file://` 打开时 OCR 会自动回退到公共 CDN 加载引擎）。
 
 ## 更新部署
 

@@ -343,7 +343,7 @@
       </div>
     </div>
 
-    <p class="ocr-tip">💡 首次识别会自动下载识别引擎与语言包（约 10MB，之后由浏览器缓存，再次使用无需重新下载）；识别全程在浏览器本地完成。</p>
+    <p class="ocr-tip">💡 识别引擎与语言包（约 8MB）已托管在本页面同站点，打开页面后会在后台提前加载，之后由浏览器缓存，再次使用无需下载；识别全程在浏览器本地完成。</p>
   </section>
 </main>
 
@@ -404,8 +404,15 @@
     var resultEl = $('ocrResult'), infoEl = $('ocrInfo'), copyBtn = $('ocrCopy');
     if (!dropzone) return;
 
-    // 识别引擎与语言包（jsDelivr / tessdata_fast 轻量模型）
-    var OCR = {
+    // 识别引擎与语言包：优先用同站点托管的 assets/ocr（同源加载，速度快）；file:// 打开时回退到 CDN
+    var SELF_HOSTED = (location.protocol === 'http:' || location.protocol === 'https:');
+    var OCR_BASE = SELF_HOSTED ? new URL('assets/ocr/', location.href).href.replace(/\/$/, '') : '';
+    var OCR = SELF_HOSTED ? {
+      scriptUrls: [OCR_BASE + '/tesseract.min.js'],
+      workerPath: OCR_BASE + '/worker.min.js',
+      corePath: OCR_BASE + '/core',
+      langPath: OCR_BASE + '/lang'
+    } : {
       scriptUrls: [
         'https://fastly.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js',
         'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/6.0.1/tesseract.min.js'
@@ -424,13 +431,19 @@
       'recognizing text': { label: '识别文字中', start: 78, end: 100 }
     };
 
-    var state = { file: null, imgUrl: null, worker: null, workerLang: null, busy: false, extra: '', pct: 0 };
+    var state = { file: null, imgUrl: null, worker: null, workerLang: null, creating: null, creatingLang: null, busy: false, warming: false, warmed: false, extra: '', pct: 0 };
 
     function renderBar() {
-      var indet = state.busy && state.pct <= 0;
+      var indet = (state.busy || state.warming) && state.pct <= 0;
       barEl.classList.toggle('indeterminate', indet);
       barEl.style.width = indet ? '' : state.pct + '%';
       percentEl.textContent = (!indet && state.pct > 0) ? state.pct + '%' : '';
+    }
+
+    function idleHint() {
+      if (state.file) return '图片已就绪，点击「开始识别」';
+      if (state.worker) return '识别引擎已就绪，选择图片即可开始';
+      return '等待选择图片…';
     }
 
     function setProgress(pct, text, isError) {
@@ -465,11 +478,16 @@
 
     function ensureWorker(T, lang) {
       if (state.worker && state.workerLang === lang) return Promise.resolve(state.worker);
+      if (state.creating) {
+        if (state.creatingLang === lang) return state.creating;
+        return state.creating.catch(function () {}).then(function () { return ensureWorker(T, lang); });
+      }
       var old = state.worker;
       state.worker = null;
       state.workerLang = null;
       var cleanup = old ? old.terminate().catch(function () {}) : Promise.resolve();
-      return cleanup.then(function () {
+      state.creatingLang = lang;
+      state.creating = cleanup.then(function () {
         setProgress(0, '正在加载识别引擎…');
         return T.createWorker(lang, 1, {
           workerPath: OCR.workerPath,
@@ -481,8 +499,40 @@
       }).then(function (w) {
         state.worker = w;
         state.workerLang = lang;
+        state.creating = null;
+        state.creatingLang = null;
         return w;
+      }, function (err) {
+        state.creating = null;
+        state.creatingLang = null;
+        throw err;
       });
+      return state.creating;
+    }
+
+    // 后台预热：滚动到识别区 / 鼠标移到上传区 / 页面空闲时提前加载引擎，点击「开始识别」时无需等待下载
+    function warmup() {
+      if (state.warmed || state.worker || state.creating || state.busy) return;
+      if (navigator.connection && navigator.connection.saveData) return;
+      state.warmed = true;
+      state.warming = true;
+      var lang = langSel.value;
+      if (!state.busy) setProgress(0, '后台预加载识别引擎中…');
+      loadScript(OCR.scriptUrls)
+        .then(function (T) { return ensureWorker(T, lang); })
+        .then(function () {
+          state.warming = false;
+          if (!state.busy) setProgress(0, idleHint());
+        })
+        .catch(function (err) {
+          console.warn('[ocr warmup]', err);
+          state.warming = false;
+          state.warmed = false;
+          if (state.creating) { try { state.creating = null; } catch (e) {} }
+          state.worker = null;
+          state.workerLang = null;
+          if (!state.busy) setProgress(0, idleHint());
+        });
     }
 
     // 清理中文之间多余的空格、行尾空白与多余空行
@@ -540,7 +590,7 @@
       copyBtn.disabled = true;
       resultEl.value = '';
       updateInfo();
-      setProgress(0, '等待选择图片…');
+      setProgress(0, idleHint());
     }
 
     function run() {
@@ -582,6 +632,8 @@
         })
         .then(function () {
           state.busy = false;
+          state.warmed = true;
+          state.warming = false;
           renderBar();
           runBtn.disabled = !state.file;
           resetBtn.disabled = !state.file;
@@ -644,6 +696,20 @@
     runBtn.addEventListener('click', run);
     resetBtn.addEventListener('click', resetAll);
     copyBtn.addEventListener('click', copyResult);
+
+    // --- 预热触发：识别区进入视口 / 鼠标移到上传区 / 页面空闲时，提前在后台加载识别引擎 ---
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].isIntersecting) { io.disconnect(); warmup(); break; }
+        }
+      }, { threshold: 0.15 });
+      io.observe(document.getElementById('ocr'));
+    }
+    dropzone.addEventListener('pointerenter', warmup);
+    dropzone.addEventListener('focus', warmup);
+    langSel.addEventListener('focus', warmup);
+    setTimeout(warmup, 1500);
   })();
 </script>
 </body>
