@@ -1,9 +1,15 @@
 # github-web
 
-部署在 GitHub Pages 上的简单静态页面。
+部署在 GitHub Pages 上的简单静态页面，内置浏览器端图片文字识别（OCR）。
 
 - 在线访问：https://myswordsky.github.io/github-web/
 - 仓库地址：https://github.com/myswordsky/github-web
+
+## 功能
+
+- 单文件 `index.html`（内联 CSS / JS），无构建步骤
+- 深浅色主题切换、实时时钟、响应式布局
+- **图片文字识别**：点击上传 / 拖拽 / `Ctrl + V` 粘贴截图，支持中英混合、中文、英文；基于 [Tesseract.js](https://github.com/naptha/tesseract.js) 在浏览器本地完成，图片不会上传到服务器
 
 ## 目录结构
 
