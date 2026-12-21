@@ -13,6 +13,8 @@
   - 加载加速：识别引擎（tesseract.js / core）优先从 npmmirror 国内镜像加载，语言包从 npmmirror 的 npm 包流式提取后写入浏览器 IndexedDB 缓存；全部失败时回退到同站点 `assets/ocr/`；打开页面后在后台预热
   - 识别结果可一键「存为笔记」
 - **我的笔记**：位于 OCR 下方，支持新建 / 编辑（自动保存）/ 搜索 / 复制 / 删除多条笔记；数据保存在当前浏览器 `localStorage`（key `gh-web-notes-v1`），不上传服务器；支持导出 / 导入 JSON 备份（按 id 合并，保留较新版本）
+  - **发布到 GitHub**：填写 GitHub Token（仅存本浏览器 `localStorage`，key `gh-web-notes-gh-v1`）后点「发布笔记到 GitHub」，把当前本地笔记整体写入仓库根目录 `notes.json`（通过 GitHub Contents API）
+  - **公开笔记**：所有人打开页面都能看到 `notes.json` 里的内容（只读）；读取顺序为 GitHub API → jsDelivr → raw.githubusercontent，带缓存破坏参数和「刷新」按钮
 
 ## 目录结构
 

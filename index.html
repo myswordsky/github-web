@@ -265,6 +265,45 @@
   .note-actions { display: flex; gap: 8px; flex-wrap: nowrap; flex-shrink: 0; }
   .note-backup { margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
 
+  /* ===== 发布到 GitHub / 公开笔记 ===== */
+  .gh-panel, .pub-panel { margin-top: 18px; }
+  .gh-panel h3, .pub-panel h3 { font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .panel h3 .tag {
+    font-size: 11.5px; font-weight: 700; letter-spacing: .3px;
+    color: var(--brand); background: var(--brand-soft);
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .gh-desc { margin-top: 8px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .gh-tip { margin-top: 10px; font-size: 12px; color: var(--muted); line-height: 1.7; }
+  .gh-desc code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+    background: var(--brand-soft); color: var(--brand); padding: 1px 6px; border-radius: 6px;
+  }
+  .gh-form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+  .field input {
+    background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px;
+    padding: 9px 12px; font-size: 13.5px; font-family: inherit; min-width: 0; width: 100%; box-sizing: border-box;
+  }
+  .field input:focus { outline: none; border-color: var(--brand); }
+  .field input::placeholder { color: var(--muted); opacity: .7; }
+  .gh-token-field { flex: 2 1 280px; }
+  .gh-actions { margin-top: 14px; align-items: center; flex-wrap: wrap; }
+  .gh-actions .btn { padding: 8px 14px; font-size: 13px; border-radius: 10px; white-space: nowrap; }
+  .gh-actions .ocr-info { word-break: break-all; }
+  .gh-status-ok { color: #1a9c5b; }
+  .gh-status-err { color: #d64545; }
+  .pub-panel .note-toolbar { align-items: center; flex-wrap: wrap; }
+  .pub-panel .note-toolbar .btn { margin-left: auto; }
+  .pub-panel .note-toolbar h3 { flex: 1 1 auto; }
+  .pub-list { display: flex; flex-direction: column; gap: 10px; }
+  .pub-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
+  .pub-item .t { font-size: 14.5px; font-weight: 600; word-break: break-word; }
+  .pub-item .d { margin-top: 3px; font-size: 11.5px; color: var(--muted); }
+  .pub-item .c {
+    margin-top: 8px; font-size: 13.5px; line-height: 1.75; color: var(--text);
+    white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow-y: auto;
+  }
+
   /* ===== 页脚 ===== */
   footer {
     text-align: center;
@@ -359,7 +398,7 @@
   <section class="notes" id="notes">
     <div class="section-head">
       <h2>我的笔记 <span class="tag">本地保存</span></h2>
-      <p>随手记录，内容自动保存在当前浏览器本地，不会上传到任何服务器；换设备或清理浏览器数据前可先「导出备份」。</p>
+      <p>笔记自动保存在当前浏览器本地；想长期保存、让所有人都能看到，点下方「发布笔记到 GitHub」即可同步到仓库的 notes.json。</p>
     </div>
 
     <div class="notes-grid">
@@ -392,6 +431,35 @@
       <button class="btn btn-ghost btn-sm" id="notesImportBtn" type="button">导入备份</button>
       <input type="file" id="notesImportFile" accept=".json,application/json" hidden>
       <span class="ocr-info" id="notesCount"></span>
+    </div>
+
+    <!-- 发布到 GitHub -->
+    <div class="panel gh-panel">
+      <h3>发布到 GitHub <span class="tag">长期保存 · 所有人可见</span></h3>
+      <p class="gh-desc">把当前本地笔记写入仓库的 <code>notes.json</code>（发布内容与左侧本地列表一致，删除本地笔记后重新发布会同步移除）。Token 只保存在当前浏览器本地。</p>
+      <div class="gh-form">
+        <label class="field"><span>仓库（owner/repo）</span><input id="ghRepo" type="text" value="myswordsky/github-web" spellcheck="false" autocomplete="off"></label>
+        <label class="field" style="flex:0 1 120px"><span>分支</span><input id="ghBranch" type="text" value="main" spellcheck="false" autocomplete="off"></label>
+        <label class="field gh-token-field"><span>GitHub Token</span><input id="ghToken" type="password" placeholder="github_pat_… 或 ghp_…（只存本浏览器）" spellcheck="false" autocomplete="off"></label>
+      </div>
+      <div class="note-actions gh-actions">
+        <button class="btn btn-primary btn-sm" id="ghPublish" type="button">发布笔记到 GitHub</button>
+        <button class="btn btn-ghost btn-sm" id="ghSaveCfg" type="button">保存设置</button>
+        <button class="btn btn-ghost btn-sm" id="ghClearCfg" type="button">清除 Token</button>
+        <span class="ocr-info" id="ghStatus">未配置</span>
+      </div>
+      <p class="gh-tip">建议使用 Fine-grained token，仅授权本仓库的 Contents: Read and write 权限，不要勾选其他权限；不要在公共电脑上填写。</p>
+    </div>
+
+    <!-- 公开笔记 -->
+    <div class="panel pub-panel">
+      <div class="note-toolbar">
+        <h3>公开笔记 <span class="tag">所有人可见</span></h3>
+        <span class="ocr-info" id="pubMeta">尚未加载</span>
+        <button class="btn btn-ghost btn-sm" id="pubRefresh" type="button">刷新</button>
+      </div>
+      <div class="pub-list" id="pubList"></div>
+      <p class="note-empty" id="pubEmpty" hidden>还没有公开笔记。在上面写好笔记后点「发布笔记到 GitHub」，这里就会出现所有人可见的内容。</p>
     </div>
   </section>
 
@@ -688,6 +756,200 @@
       reader.readAsText(f);
     }
 
+    // ===== 发布到 GitHub / 公开笔记 =====
+    var CFG_KEY = 'gh-web-notes-gh-v1';
+    var ghRepo = $('ghRepo'), ghBranch = $('ghBranch'), ghToken = $('ghToken');
+    var ghPublish = $('ghPublish'), ghSaveCfg = $('ghSaveCfg'), ghClearCfg = $('ghClearCfg'), ghStatus = $('ghStatus');
+    var pubList = $('pubList'), pubEmpty = $('pubEmpty'), pubMeta = $('pubMeta'), pubRefresh = $('pubRefresh');
+    var cfg = { repo: 'myswordsky/github-web', branch: 'main', token: '' };
+    var publishing = false;
+
+    function loadCfg() {
+      try {
+        var raw = localStorage.getItem(CFG_KEY);
+        if (raw) {
+          var o = JSON.parse(raw);
+          if (o && typeof o === 'object') {
+            if (o.repo) cfg.repo = String(o.repo);
+            if (o.branch) cfg.branch = String(o.branch);
+            if (o.token) cfg.token = String(o.token);
+          }
+        }
+      } catch (e) {}
+      if (ghRepo) ghRepo.value = cfg.repo;
+      if (ghBranch) ghBranch.value = cfg.branch;
+      if (ghToken) ghToken.value = cfg.token;
+      updateGhStatus();
+    }
+
+    function readCfgFromInputs() {
+      if (ghRepo) {
+        var r = ghRepo.value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\/+$/, '');
+        if (r) cfg.repo = r;
+        ghRepo.value = cfg.repo;
+      }
+      if (ghBranch) {
+        var b = ghBranch.value.trim();
+        if (b) cfg.branch = b;
+        ghBranch.value = cfg.branch;
+      }
+      if (ghToken) cfg.token = ghToken.value.trim();
+      return cfg;
+    }
+
+    function saveCfg() {
+      readCfgFromInputs();
+      try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {}
+    }
+
+    function setGhStatus(text, ok) {
+      ghStatus.className = 'ocr-info' + (ok === true ? ' gh-status-ok' : ok === false ? ' gh-status-err' : '');
+      ghStatus.textContent = text;
+    }
+
+    function updateGhStatus() {
+      if (cfg.token) setGhStatus('已配置 ' + cfg.repo + '@' + cfg.branch + '（Token 已保存在本浏览器）');
+      else setGhStatus('未配置：填写 Token 后可发布');
+    }
+
+    function b64EncodeUtf8(str) {
+      var bytes = new TextEncoder().encode(str), bin = '';
+      for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+
+    function b64DecodeUtf8(b64) {
+      var bin = atob(String(b64).replace(/\s/g, ''));
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    function ghApi(method, path, token, body) {
+      var headers = { 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      var opt = { method: method, headers: headers };
+      if (body) { headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+      return fetch('https://api.github.com' + path, opt).then(function (res) {
+        return res.text().then(function (t) {
+          var data = null;
+          try { data = t ? JSON.parse(t) : null; } catch (e) {}
+          if (!res.ok) {
+            var err = new Error((data && data.message) ? data.message : ('HTTP ' + res.status));
+            err.status = res.status;
+            throw err;
+          }
+          return data;
+        });
+      });
+    }
+
+    function fetchJson(url) {
+      return fetch(url, { cache: 'no-store' }).then(function (res) {
+        if (!res.ok) { var e = new Error('HTTP ' + res.status); e.status = res.status; throw e; }
+        return res.json();
+      });
+    }
+
+    function renderPublic(data) {
+      var arr = (data && Array.isArray(data.notes) ? data.notes : []).slice().sort(function (a, b) {
+        return (+b.updatedAt || 0) - (+a.updatedAt || 0);
+      });
+      pubList.innerHTML = '';
+      arr.forEach(function (n) {
+        var div = document.createElement('div'); div.className = 'pub-item';
+        var t = document.createElement('div'); t.className = 't'; t.textContent = String(n.title || '') || '（无标题）';
+        var d = document.createElement('div'); d.className = 'd'; d.textContent = '更新于 ' + fmtTime(+n.updatedAt || now());
+        var c = document.createElement('div'); c.className = 'c'; c.textContent = String(n.content || '');
+        div.appendChild(t); div.appendChild(d); div.appendChild(c);
+        pubList.appendChild(div);
+      });
+      pubEmpty.hidden = arr.length > 0;
+      pubMeta.className = 'ocr-info';
+      if (arr.length) {
+        var ts = data && data.updatedAt ? Date.parse(data.updatedAt) : NaN;
+        pubMeta.textContent = '共 ' + arr.length + ' 条公开笔记' + (ts ? ' · 发布于 ' + fmtTime(ts) : '');
+      } else {
+        pubMeta.textContent = '暂无公开笔记';
+      }
+    }
+
+    function loadPublic() {
+      readCfgFromInputs();
+      pubMeta.className = 'ocr-info';
+      pubMeta.textContent = '加载中…';
+      var api = ghApi('GET', '/repos/' + cfg.repo + '/contents/notes.json?ref=' + encodeURIComponent(cfg.branch) + '&t=' + now(), '').then(function (data) {
+        if (!data || !data.content) throw new Error('empty');
+        return JSON.parse(b64DecodeUtf8(data.content));
+      });
+      var cdn = function () {
+        var url = 'https://fastly.jsdelivr.net/gh/' + cfg.repo + '@' + cfg.branch + '/notes.json?t=' + now();
+        return fetchJson(url).catch(function () {
+          return fetchJson('https://raw.githubusercontent.com/' + cfg.repo + '/' + cfg.branch + '/notes.json?t=' + now());
+        });
+      };
+      api.catch(cdn).then(function (data) {
+        var arr = data && Array.isArray(data.notes) ? data.notes : (Array.isArray(data) ? data : []);
+        renderPublic({ notes: arr, updatedAt: data && data.updatedAt });
+      }).catch(function (err) {
+        if (err && err.status === 404) {
+          renderPublic({ notes: [] });
+        } else {
+          pubMeta.className = 'ocr-info gh-status-err';
+          pubMeta.textContent = '加载失败：' + ((err && err.message) || '网络错误');
+        }
+      });
+    }
+
+    function publish() {
+      if (publishing) return;
+      readCfgFromInputs();
+      if (!cfg.token) {
+        setGhStatus('请先填写 GitHub Token', false);
+        if (ghToken) ghToken.focus();
+        return;
+      }
+      flushSave();
+      var notes = sorted().map(function (n) { return { id: n.id, title: n.title, content: n.content, updatedAt: n.updatedAt }; });
+      if (!notes.length && !window.confirm('本地还没有笔记，发布会清空仓库里的公开笔记，确定继续吗？')) return;
+      publishing = true;
+      ghPublish.disabled = true;
+      setGhStatus('正在发布…');
+      var payload = { app: 'github-web-notes', version: 1, updatedAt: new Date().toISOString(), notes: notes };
+      var path = '/repos/' + cfg.repo + '/contents/notes.json';
+      ghApi('GET', path + '?ref=' + encodeURIComponent(cfg.branch), cfg.token)
+        .then(function (data) { return (data && data.sha) ? data.sha : null; }, function (err) {
+          if (err && err.status === 404) return null;
+          throw err;
+        })
+        .then(function (sha) {
+          var body = {
+            message: 'notes: 更新公开笔记（' + notes.length + ' 条）',
+            content: b64EncodeUtf8(JSON.stringify(payload, null, 2)),
+            branch: cfg.branch
+          };
+          if (sha) body.sha = sha;
+          return ghApi('PUT', path, cfg.token, body);
+        })
+        .then(function () {
+          saveCfg();
+          setGhStatus('已发布 ' + notes.length + ' 条笔记 ✓ 别人打开本页面即可在「公开笔记」看到（CDN 缓存可能延迟几十秒）', true);
+          renderPublic(payload);
+        })
+        .catch(function (err) {
+          var m = (err && err.message) || '发布失败';
+          if (err && err.status === 401) m = 'Token 无效或已过期（401）';
+          else if (err && err.status === 403) m = '没有写入权限或触发限流（403）：' + m;
+          else if (err && err.status === 404) m = '仓库或分支不存在，或 Token 无该仓库权限（404）';
+          else if (err && err.status === 409) m = 'notes.json 刚刚被改动，请重试（409）';
+          setGhStatus('发布失败：' + m, false);
+        })
+        .then(function () {
+          publishing = false;
+          ghPublish.disabled = false;
+        });
+    }
+
     // --- 事件绑定 ---
     newBtn.addEventListener('click', function () {
       addNote('', '');
@@ -702,10 +964,25 @@
     importBtn.addEventListener('click', function () { importFile.click(); });
     importFile.addEventListener('change', importBackup);
     window.addEventListener('beforeunload', flushSave);
+    if (ghPublish) ghPublish.addEventListener('click', publish);
+    if (ghSaveCfg) ghSaveCfg.addEventListener('click', function () {
+      saveCfg();
+      if (cfg.token) setGhStatus('设置已保存到本浏览器 ✓', true);
+      else updateGhStatus();
+    });
+    if (ghClearCfg) ghClearCfg.addEventListener('click', function () {
+      cfg.token = '';
+      if (ghToken) ghToken.value = '';
+      try { localStorage.removeItem(CFG_KEY); } catch (e) {}
+      updateGhStatus();
+    });
+    if (pubRefresh) pubRefresh.addEventListener('click', loadPublic);
 
     load();
     renderList();
     syncEditor();
+    loadCfg();
+    loadPublic();
 
     return { add: addNote };
   })();
