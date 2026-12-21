@@ -1,0 +1,13 @@
+{
+  "app": "github-web-notes",
+  "version": 1,
+  "updatedAt": "2026-12-21T16:25:02.159Z",
+  "notes": [
+    {
+      "id": "nmxxhk2ryighw4",
+      "title": "公开测试笔记",
+      "content": "这是一条会发布到 GitHub 的笔记。\n第二行 Hello Public Notes",
+      "updatedAt": 1797870301667
+    }
+  ]
+}
