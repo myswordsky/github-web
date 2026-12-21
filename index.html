@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>github-web · GitHub Pages</title>
+<meta name="description" content="部署在 GitHub Pages 上的简单静态页面">
+<style>
+  :root {
+    --bg: #f6f8fb;
+    --bg-accent: #e8eefc;
+    --card: #ffffff;
+    --text: #1b2330;
+    --muted: #5b6676;
+    --line: #e3e8f0;
+    --brand: #2f6feb;
+    --brand-soft: rgba(47, 111, 235, .12);
+    --shadow: 0 10px 30px rgba(27, 35, 48, .08);
+  }
+  [data-theme="dark"] {
+    --bg: #0f141b;
+    --bg-accent: #161d29;
+    --card: #171e29;
+    --text: #e8edf5;
+    --muted: #93a0b3;
+    --line: #263041;
+    --brand: #5b8def;
+    --brand-soft: rgba(91, 141, 239, .16);
+    --shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(900px 500px at 85% -10%, var(--brand-soft), transparent 60%),
+      radial-gradient(700px 400px at -10% 110%, var(--brand-soft), transparent 60%),
+      var(--bg);
+    transition: background-color .25s ease, color .25s ease;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ===== 顶部导航 ===== */
+  .nav {
+    max-width: 1040px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 22px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .2px; }
+  .brand .dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--brand);
+    box-shadow: 0 0 0 4px var(--brand-soft);
+  }
+  .theme-btn {
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color .2s ease, transform .2s ease;
+  }
+  .theme-btn:hover { border-color: var(--brand); transform: translateY(-1px); }
+
+  /* ===== 主视觉 ===== */
+  main { flex: 1; max-width: 1040px; width: 100%; margin: 0 auto; padding: 28px 24px 64px; }
+  .hero {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    padding: 56px 40px;
+    text-align: center;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--brand);
+    background: var(--brand-soft);
+    padding: 6px 14px;
+    border-radius: 999px;
+    margin-bottom: 22px;
+  }
+  .badge .pulse {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--brand);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.75); } }
+  h1 {
+    font-size: clamp(30px, 5vw, 48px);
+    line-height: 1.2;
+    letter-spacing: -.5px;
+  }
+  h1 .accent { color: var(--brand); }
+  .subtitle {
+    margin: 18px auto 0;
+    max-width: 560px;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.8;
+  }
+  .actions { margin-top: 32px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 22px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease;
+  }
+  .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 8px 20px var(--brand-soft); }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-ghost { border: 1px solid var(--line); color: var(--text); background: transparent; }
+  .btn-ghost:hover { border-color: var(--brand); color: var(--brand); }
+
+  /* ===== 信息卡片 ===== */
+  .cards {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+    transition: transform .2s ease, border-color .2s ease;
+  }
+  .card:hover { transform: translateY(-3px); border-color: var(--brand); }
+  .card .icon {
+    width: 40px; height: 40px; border-radius: 12px;
+    display: grid; place-items: center;
+    background: var(--brand-soft);
+    color: var(--brand);
+    font-size: 18px;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 16px; margin-bottom: 8px; }
+  .card p { color: var(--muted); font-size: 14px; line-height: 1.7; word-break: break-all; }
+  .card .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+
+  /* ===== 页脚 ===== */
+  footer {
+    text-align: center;
+    padding: 24px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  footer a { color: var(--brand); text-decoration: none; }
+
+  @media (max-width: 760px) {
+    .hero { padding: 40px 22px; border-radius: 20px; }
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 顶部导航 ===== -->
+<header class="nav">
+  <div class="brand"><span class="dot"></span>github-web</div>
+  <button class="theme-btn" id="themeBtn" type="button">🌙 深色</button>
+</header>
+
+<!-- ===== 主视觉 ===== -->
+<main>
+  <section class="hero">
+    <div class="badge"><span class="pulse"></span>已部署到 GitHub Pages</div>
+    <h1>Hello, <span class="accent">GitHub Pages</span> 👋</h1>
+    <p class="subtitle">
+      这是一个托管在 GitHub Pages 上的简单静态页面，纯 HTML / CSS / JS 单文件实现，无需任何构建工具，推送即可上线。
+    </p>
+    <div class="actions">
+      <a class="btn btn-primary" href="https://github.com/myswordsky/github-web" target="_blank" rel="noopener">查看源码</a>
+      <a class="btn btn-ghost" href="#info">了解更多</a>
+    </div>
+  </section>
+
+  <!-- ===== 信息卡片 ===== -->
+  <section class="cards" id="info">
+    <article class="card">
+      <div class="icon">⚡</div>
+      <h2>轻量单文件</h2>
+      <p>只有一个 <span class="mono">index.html</span>，样式与脚本全部内联，加载迅速。</p>
+    </article>
+    <article class="card">
+      <div class="icon">🕒</div>
+      <h2>当前时间</h2>
+      <p id="clock" class="mono">--:--:--</p>
+      <p id="date">----</p>
+    </article>
+    <article class="card">
+      <div class="icon">🔗</div>
+      <h2>访问地址</h2>
+      <p class="mono" id="siteUrl">myswordsky.github.io/github-web</p>
+    </article>
+  </section>
+</main>
+
+<!-- ===== 页脚 ===== -->
+<footer>
+  © <span id="year"></span> myswordsky · Powered by <a href="https://pages.github.com/" target="_blank" rel="noopener">GitHub Pages</a>
+</footer>
+
+<script>
+  // ===== 主题切换 =====
+  (function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('themeBtn');
+    var saved = null;
+    try { saved = localStorage.getItem('gh-web-theme'); } catch (e) {}
+    var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var theme = saved || (prefersDark ? 'dark' : 'light');
+
+    function apply(t) {
+      if (t === 'dark') { root.setAttribute('data-theme', 'dark'); btn.textContent = '☀️ 浅色'; }
+      else { root.removeAttribute('data-theme'); btn.textContent = '🌙 深色'; }
+    }
+    apply(theme);
+
+    btn.addEventListener('click', function () {
+      theme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      apply(theme);
+      try { localStorage.setItem('gh-web-theme', theme); } catch (e) {}
+    });
+  })();
+
+  // ===== 实时时钟 =====
+  (function () {
+    var clockEl = document.getElementById('clock');
+    var dateEl = document.getElementById('date');
+    var week = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+    var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+
+    function tick() {
+      var d = new Date();
+      clockEl.textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      dateEl.textContent = d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + week[d.getDay()];
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+
+  // ===== 年份 =====
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
