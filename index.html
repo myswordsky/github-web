@@ -343,7 +343,7 @@
       </div>
     </div>
 
-    <p class="ocr-tip">💡 识别引擎与语言包（约 8MB）已托管在本页面同站点，打开页面后会在后台提前加载，之后由浏览器缓存，再次使用无需下载；识别全程在浏览器本地完成。</p>
+    <p class="ocr-tip">💡 识别引擎与语言包约 8MB，优先从国内镜像高速加载并写入浏览器缓存（之后再次使用无需下载）；识别全程在浏览器本地完成，图片不会上传。</p>
   </section>
 </main>
 
@@ -404,29 +404,35 @@
     var resultEl = $('ocrResult'), infoEl = $('ocrInfo'), copyBtn = $('ocrCopy');
     if (!dropzone) return;
 
-    // 识别引擎与语言包：优先用同站点托管的 assets/ocr（同源加载，速度快）；file:// 打开时回退到 CDN
+    // ===== 资源来源 =====
+    // 引擎（脚本 / worker / wasm core）优先走 npmmirror 国内镜像（实测比 GitHub Pages / jsDelivr 快百倍），
+    // 失败时依次回退同站点 assets/ocr 与 jsDelivr / cdnjs
+    var NPM_TJS = 'https://registry.npmmirror.com/tesseract.js/6.0.1/files/dist';
+    var NPM_CORE = 'https://registry.npmmirror.com/tesseract.js-core/6.1.2/files';
+    var JSD_TJS = 'https://fastly.jsdelivr.net/npm/tesseract.js@6.0.1/dist';
+    var JSD_CORE = 'https://fastly.jsdelivr.net/npm/tesseract.js-core@6.1.2';
     var SELF_HOSTED = (location.protocol === 'http:' || location.protocol === 'https:');
     var OCR_BASE = SELF_HOSTED ? new URL('assets/ocr/', location.href).href.replace(/\/$/, '') : '';
-    var OCR = SELF_HOSTED ? {
-      scriptUrls: [OCR_BASE + '/tesseract.min.js'],
-      workerPath: OCR_BASE + '/worker.min.js',
-      corePath: OCR_BASE + '/core',
-      langPath: OCR_BASE + '/lang'
-    } : {
-      scriptUrls: [
-        'https://fastly.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js',
-        'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/6.0.1/tesseract.min.js'
-      ],
-      workerPath: 'https://fastly.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js',
-      corePath: 'https://fastly.jsdelivr.net/npm/tesseract.js-core@6.1.2',
-      langPath: 'https://tessdata.projectnaptha.com/4.0.0_fast'
+    var ENGINE_SOURCES = [
+      { script: NPM_TJS + '/tesseract.min.js', worker: NPM_TJS + '/worker.min.js', core: NPM_CORE },
+      { script: JSD_TJS + '/tesseract.min.js', worker: JSD_TJS + '/worker.min.js', core: JSD_CORE },
+      { script: 'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/6.0.1/tesseract.min.js', worker: JSD_TJS + '/worker.min.js', core: JSD_CORE }
+    ];
+    if (SELF_HOSTED) ENGINE_SOURCES.splice(1, 0, { script: OCR_BASE + '/tesseract.min.js', worker: OCR_BASE + '/worker.min.js', core: OCR_BASE + '/core' });
+
+    // 语言包：优先从 npmmirror 上的 npm 包流式取出 4.0.0_best_int 模型，写入 Tesseract 自己的 IndexedDB 缓存；
+    // 该通道失败时 Tesseract 会自动回退到 langPath 下的 .traineddata.gz
+    var LANG_PATH = SELF_HOSTED ? OCR_BASE + '/lang' : 'https://tessdata.projectnaptha.com/4.0.0_fast';
+    var LANG_PKGS = {
+      chi_sim: { tgz: 'https://registry.npmmirror.com/@tesseract.js-data/chi_sim/-/chi_sim-1.0.0.tgz', entry: '4.0.0_best_int/chi_sim.traineddata.gz' },
+      eng: { tgz: 'https://registry.npmmirror.com/@tesseract.js-data/eng/-/eng-1.0.0.tgz', entry: '4.0.0_best_int/eng.traineddata.gz' }
     };
 
     // 各阶段在进度条上的区间
     var PHASES = {
       'loading tesseract core': { label: '加载识别引擎', start: 0, end: 25 },
       'initializing tesseract': { label: '初始化引擎', start: 25, end: 30 },
-      'loading language traineddata': { label: '下载 / 加载语言包（首次较慢，之后走缓存）', start: 30, end: 70 },
+      'loading language traineddata': { label: '加载语言包', start: 30, end: 70 },
       'initializing api': { label: '初始化识别接口', start: 70, end: 78 },
       'recognizing text': { label: '识别文字中', start: 78, end: 100 }
     };
@@ -453,18 +459,20 @@
       statusBox.classList.toggle('error', !!isError);
     }
 
-    function loadScript(urls, idx) {
+    // ----- 引擎脚本加载（带多源回退），返回 { T, worker, core } -----
+    function loadEngine(idx) {
       idx = idx || 0;
       return new Promise(function (resolve, reject) {
-        if (idx >= urls.length) { reject(new Error('识别引擎脚本加载失败，请检查网络后重试')); return; }
+        if (idx >= ENGINE_SOURCES.length) { reject(new Error('识别引擎脚本加载失败，请检查网络后重试')); return; }
+        var src = ENGINE_SOURCES[idx];
         var s = document.createElement('script');
-        s.src = urls[idx];
+        s.src = src.script;
         s.async = true;
         s.onload = function () {
-          if (window.Tesseract) resolve(window.Tesseract);
-          else { s.remove(); loadScript(urls, idx + 1).then(resolve, reject); }
+          if (window.Tesseract) resolve({ T: window.Tesseract, worker: src.worker, core: src.core });
+          else { s.remove(); loadEngine(idx + 1).then(resolve, reject); }
         };
-        s.onerror = function () { s.remove(); loadScript(urls, idx + 1).then(resolve, reject); };
+        s.onerror = function () { s.remove(); loadEngine(idx + 1).then(resolve, reject); };
         document.head.appendChild(s);
       });
     }
@@ -476,37 +484,158 @@
       setProgress(overall, p.label + '…');
     }
 
-    function ensureWorker(T, lang) {
+    // ----- 语言包缓存：与 tesseract.js 内部的 idb-keyval 共用同一个库（keyval-store / keyval）-----
+    var idbPromise = null;
+    function openLangDb() {
+      if (idbPromise) return idbPromise;
+      idbPromise = new Promise(function (resolve, reject) {
+        if (!window.indexedDB) { reject(new Error('no indexedDB')); return; }
+        var req = indexedDB.open('keyval-store', 1);
+        req.onupgradeneeded = function () {
+          var db = req.result;
+          if (!db.objectStoreNames.contains('keyval')) db.createObjectStore('keyval');
+        };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error || new Error('idb open failed')); };
+      });
+      idbPromise.catch(function () { idbPromise = null; });
+      return idbPromise;
+    }
+
+    function idbGet(key) {
+      return openLangDb().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var req = db.transaction('keyval', 'readonly').objectStore('keyval').get(key);
+          req.onsuccess = function () { resolve(req.result); };
+          req.onerror = function () { reject(req.error); };
+        });
+      });
+    }
+
+    function idbSet(key, val) {
+      return openLangDb().then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction('keyval', 'readwrite');
+          tx.objectStore('keyval').put(val, key);
+          tx.oncomplete = function () { resolve(); };
+          tx.onerror = function () { reject(tx.error); };
+          tx.onabort = function () { reject(tx.error || new Error('idb abort')); };
+        });
+      });
+    }
+
+    // 流式解包 npm tar.gz：顺着 tar 头顺序扫描，命中目标条目就立刻停止下载（避免把包里 20MB 的大模型也拖下来）
+    function extractFromTgz(tgzUrl, targetSuffix) {
+      if (!window.DecompressionStream || !window.ReadableStream || !window.fetch) return Promise.reject(new Error('DecompressionStream unsupported'));
+      return fetch(tgzUrl).then(async function (resp) {
+        if (!resp.ok || !resp.body) throw new Error('HTTP ' + resp.status);
+        var reader = resp.body.pipeThrough(new DecompressionStream('gzip')).getReader();
+        var buf = new Uint8Array(0);
+        var dec = new TextDecoder('utf-8');
+        var mode = 'header', need = 0, parts = [], got = 0;
+
+        function consume(n) { buf = buf.subarray(n); }
+        function append(chunk) {
+          if (buf.length === 0) { buf = chunk; return; }
+          var nb = new Uint8Array(buf.length + chunk.length);
+          nb.set(buf, 0); nb.set(chunk, buf.length); buf = nb;
+        }
+
+        while (true) {
+          if (mode === 'header' && buf.length >= 512) {
+            var name = dec.decode(buf.subarray(0, 100)).replace(/\0[\s\S]*$/, '');
+            if (!name) throw new Error('bad tar header');
+            var sizeStr = dec.decode(buf.subarray(124, 136)).replace(/\0[\s\S]*$/, '').trim();
+            var size = parseInt(sizeStr, 8) || 0;
+            consume(512);
+            if (name.slice(-targetSuffix.length) === targetSuffix) { mode = 'collect'; need = size; parts = []; got = 0; }
+            else { need = Math.ceil(size / 512) * 512; mode = need > 0 ? 'skip' : 'header'; }
+            continue;
+          }
+          if (mode === 'skip' && buf.length > 0) {
+            var n = Math.min(need, buf.length);
+            consume(n); need -= n;
+            if (need === 0) mode = 'header';
+            continue;
+          }
+          if (mode === 'collect' && buf.length > 0) {
+            var n2 = Math.min(need, buf.length);
+            parts.push(buf.slice(0, n2)); consume(n2); need -= n2; got += n2;
+            if (need === 0) {
+              try { reader.cancel(); } catch (e) {}
+              var out = new Uint8Array(got), o = 0;
+              for (var i = 0; i < parts.length; i++) { out.set(parts[i], o); o += parts[i].length; }
+              return out;
+            }
+            continue;
+          }
+          var r = await reader.read();
+          if (r.done) throw new Error('entry not found in tarball');
+          append(r.value);
+        }
+      });
+    }
+
+    function gunzipBytes(gz) {
+      return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+        .then(function (ab) { return new Uint8Array(ab); });
+    }
+
+    // 确保语言包写入 Tesseract 缓存；任何失败都只告警，由 Tesseract 自己走 langPath 回退下载
+    function prepareLanguages(langs) {
+      if (!window.DecompressionStream || !window.indexedDB || !window.fetch || !window.Response) return Promise.resolve(false);
+      var list = String(langs).split('+');
+      var tasks = list.map(function (lang) {
+        var pkg = LANG_PKGS[lang];
+        if (!pkg) return Promise.resolve();
+        var key = './' + lang + '.traineddata';
+        return idbGet(key).then(function (v) {
+          if (v && v.length) return; // 已缓存
+          if (!state.busy) setProgress(0, '正在下载语言包（' + lang + '）…');
+          return extractFromTgz(pkg.tgz, pkg.entry)
+            .then(gunzipBytes)
+            .then(function (raw) { return idbSet(key, raw); });
+        }).catch(function (err) {
+          console.warn('[ocr] 语言包预取失败，改用默认通道：' + lang, err);
+        });
+      });
+      return Promise.all(tasks).then(function () { return true; });
+    }
+
+    function ensureWorker(lang, engine) {
       if (state.worker && state.workerLang === lang) return Promise.resolve(state.worker);
       if (state.creating) {
         if (state.creatingLang === lang) return state.creating;
-        return state.creating.catch(function () {}).then(function () { return ensureWorker(T, lang); });
+        return state.creating.catch(function () {}).then(function () { return ensureWorker(lang, engine); });
       }
       var old = state.worker;
       state.worker = null;
       state.workerLang = null;
       var cleanup = old ? old.terminate().catch(function () {}) : Promise.resolve();
       state.creatingLang = lang;
-      state.creating = cleanup.then(function () {
-        setProgress(0, '正在加载识别引擎…');
-        return T.createWorker(lang, 1, {
-          workerPath: OCR.workerPath,
-          corePath: OCR.corePath,
-          langPath: OCR.langPath,
-          logger: onLog,
-          errorHandler: function (e) { console.error('[ocr]', e); }
+      state.creating = cleanup
+        .then(function () { return prepareLanguages(lang); })
+        .then(function () {
+          setProgress(0, '正在加载识别引擎…');
+          return engine.T.createWorker(lang, 1, {
+            workerPath: engine.worker,
+            corePath: engine.core,
+            langPath: LANG_PATH,
+            logger: onLog,
+            errorHandler: function (e) { console.error('[ocr]', e); }
+          });
+        })
+        .then(function (w) {
+          state.worker = w;
+          state.workerLang = lang;
+          state.creating = null;
+          state.creatingLang = null;
+          return w;
+        }, function (err) {
+          state.creating = null;
+          state.creatingLang = null;
+          throw err;
         });
-      }).then(function (w) {
-        state.worker = w;
-        state.workerLang = lang;
-        state.creating = null;
-        state.creatingLang = null;
-        return w;
-      }, function (err) {
-        state.creating = null;
-        state.creatingLang = null;
-        throw err;
-      });
       return state.creating;
     }
 
@@ -518,8 +647,8 @@
       state.warming = true;
       var lang = langSel.value;
       if (!state.busy) setProgress(0, '后台预加载识别引擎中…');
-      loadScript(OCR.scriptUrls)
-        .then(function (T) { return ensureWorker(T, lang); })
+      loadEngine()
+        .then(function (engine) { return ensureWorker(lang, engine); })
         .then(function () {
           state.warming = false;
           if (!state.busy) setProgress(0, idleHint());
@@ -605,8 +734,8 @@
       setProgress(0, '准备中…');
 
       var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
-      loadScript(OCR.scriptUrls)
-        .then(function (T) { return ensureWorker(T, lang); })
+      loadEngine()
+        .then(function (engine) { return ensureWorker(lang, engine); })
         .then(function (worker) {
           setProgress(78, '识别文字中…');
           return worker.recognize(state.file);

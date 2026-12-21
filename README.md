@@ -10,7 +10,7 @@
 - 单文件 `index.html`（内联 CSS / JS），无构建步骤
 - 深浅色主题切换、实时时钟、响应式布局
 - **图片文字识别**：点击上传 / 拖拽 / `Ctrl + V` 粘贴截图，支持中英混合、中文、英文；基于 [Tesseract.js](https://github.com/naptha/tesseract.js) 在浏览器本地完成，图片不会上传到服务器
-  - 识别引擎与语言包自托管在同站点的 `assets/ocr/` 下（同源加载，比公共 CDN 更快），打开页面后在后台提前预热，首次点击「开始识别」基本无需等待
+  - 加载加速：识别引擎（tesseract.js / core）优先从 npmmirror 国内镜像加载，语言包从 npmmirror 的 npm 包流式提取后写入浏览器 IndexedDB 缓存；全部失败时回退到同站点 `assets/ocr/`；打开页面后在后台预热
 
 ## 目录结构
 
