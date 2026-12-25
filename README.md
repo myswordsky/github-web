@@ -15,20 +15,34 @@
 - **我的笔记**：位于 OCR 下方，支持新建 / 编辑（自动保存）/ 搜索 / 复制 / 删除多条笔记；数据保存在当前浏览器 `localStorage`（key `gh-web-notes-v1`），不上传服务器；支持导出 / 导入 JSON 备份（按 id 合并，保留较新版本）
   - **发布到 GitHub**：填写 GitHub Token（仅存本浏览器 `localStorage`，key `gh-web-notes-gh-v1`）后点「发布笔记到 GitHub」，把当前本地笔记整体写入仓库根目录 `notes.json`（通过 GitHub Contents API）
   - **公开笔记**：所有人打开页面都能看到 `notes.json` 里的内容（只读）；读取顺序为 GitHub API → jsDelivr → raw.githubusercontent，带缓存破坏参数和「刷新」按钮
+- **开发看板**：顶部导航新增「开发看板」标签，打开同目录的 `开发看板.html`（ShootingStar 开发计划与交接看板，单文件自包含）。该文件由本地 GUI 定时任务 `开发看板同步.py` 从 `D:\WorkSpace\file\ShootingStar\开发计划与交接\开发看板.html` 只读复制而来，每 30 分钟刷新一次；详见下方「开发看板同步工具」
 
 ## 目录结构
 
 ```
 github-web/
 ├── index.html                   # 单文件页面（内联 CSS / JS）
+├── 开发看板.html                 # 定时从 ShootingStar 交接目录只读复制的开发看板
+├── 开发看板同步.py               # GUI 定时同步工具（tkinter，开关 + 每 30 分钟刷新）
+├── 启动开发看板同步.bat           # 双击启动 GUI
 ├── assets/ocr/                  # 自托管的 OCR 引擎与语言包（Tesseract.js 6.0.1 / core 6.1.2 / tessdata_fast）
 │   ├── tesseract.min.js
 │   ├── worker.min.js
 │   ├── core/                    # tesseract-core-simd-lstm.wasm.js、tesseract-core-lstm.wasm.js
 │   └── lang/                    # chi_sim.traineddata.gz、eng.traineddata.gz
 ├── README.md
-└── .gitignore                   # 忽略本地密钥文件 key.txt
+└── .gitignore                   # 忽略本地密钥文件 key.txt 与同步工具运行状态
 ```
+
+## 开发看板同步工具
+
+双击 `启动开发看板同步.bat`（或运行 `python 开发看板同步.py`）打开 GUI：
+
+- **只读源目录**：只读取 `D:\WorkSpace\file\ShootingStar\开发计划与交接\开发看板.html`，不会在该目录内创建、修改、删除或占用任何文件
+- **开关**：GUI 内的「定时同步」开关，关闭后暂停倒计时，状态保存在 `开发看板同步.config.json`；开启后立即同步一次并重新计时
+- **每 30 分钟刷新**：内容有变化时原子替换 `github-web\开发看板.html`；无变化时跳过写入
+- 另有「立即同步」「打开看板」「打开项目目录」按钮和运行日志
+- 命令行单次同步：`python 开发看板同步.py --once`
 
 ## 本地预览
 
