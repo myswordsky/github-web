@@ -41,6 +41,7 @@ github-web/
 - **只读源目录**：只读取 `D:\WorkSpace\file\ShootingStar\开发计划与交接\开发看板.html`，不会在该目录内创建、修改、删除或占用任何文件
 - **开关**：GUI 内的「定时同步」开关，关闭后暂停倒计时，状态保存在 `开发看板同步.config.json`；开启后立即同步一次并重新计时
 - **每 30 分钟刷新**：内容有变化时原子替换 `github-web\开发看板.html`；无变化时跳过写入
+- **自动提交到 GitHub**：每次刷新后通过 GitHub Contents API 把 `开发看板.html` 提交到 `myswordsky/github-web` 的 `main` 分支（Token 读取本地 `key.txt`，不写入日志）。远端内容与看板内容一致时不产生新提交；提交成功后 GitHub Pages 自动更新
 - 另有「立即同步」「打开看板」「打开项目目录」按钮和运行日志
 - 命令行单次同步：`python 开发看板同步.py --once`
 
